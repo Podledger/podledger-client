@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "podledger.fullname" . }}
+  labels:
+    {{- include "podledger.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "podledger.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "podledger.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "podledger.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: {{ .Chart.Name }}
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 12 }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        env:
+        - name: DATA_DIR
+          value: {{ .Values.persistence.mountPath | quote }}
+        - name: CLUSTER_NAME
+          value: {{ .Values.clusterName | quote }}
+        - name: TENANT_ID
+          value: {{ .Values.tenantId | quote }}
+        - name: CLOUD_PROVIDER
+          value: {{ .Values.cloudProvider | quote }}
+        - name: SNAPSHOT_INTERVAL
+          value: {{ .Values.snapshotInterval | quote }}
+        - name: METRICS_PROVIDER
+          value: {{ .Values.metrics.provider | quote }}
+        - name: METRICS_SAMPLE_INTERVAL
+          value: {{ .Values.metrics.sampleInterval | quote }}
+        {{- if eq .Values.metrics.provider "prometheus" }}
+        - name: PROMETHEUS_URL
+          value: {{ .Values.metrics.prometheus.url | quote }}
+        {{- end }}
+        {{- if eq .Values.cloudProvider "azure" }}
+        - name: AZURE_CONTAINER_NAME
+          value: {{ .Values.azure.containerName | quote }}
+        - name: AZURE_STORAGE_ACCOUNT
+          value: {{ .Values.azure.storageAccountName | quote }}
+        {{- else if eq .Values.cloudProvider "gcp" }}
+        - name: GCP_BUCKET_NAME
+          value: {{ .Values.gcp.bucketName | quote }}
+        {{- else if eq .Values.cloudProvider "aws" }}
+        - name: AWS_BUCKET_NAME
+          value: {{ .Values.aws.bucketName | quote }}
+        - name: AWS_REGION
+          value: {{ .Values.aws.region | quote }}
+
+        {{- end }}
+        {{- with .Values.extraEnv }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        resources:
+          {{- toYaml .Values.resources | nindent 12 }}
+        volumeMounts:
+        {{- if .Values.persistence.enabled }}
+        - name: data
+          mountPath: {{ .Values.persistence.mountPath }}
+        {{- end }}
+      volumes:
+      {{- if .Values.persistence.enabled }}
+      - name: data
+        persistentVolumeClaim:
+          claimName: {{ include "podledger.fullname" . }}-data
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

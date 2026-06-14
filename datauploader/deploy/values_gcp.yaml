@@ -1,0 +1,25 @@
+# GCP Configuration for Podledger Data Uploader
+# Use this with: helm install podledger ./podledger -f values_gcp.yaml
+
+# Cluster configuration
+clusterName: "default-cluster"
+
+# SaaS Configuration
+tenantId: "default-tenant-gcp"
+
+# Cloud provider configuration
+cloudProvider: "gcp"
+
+# GCP Specific configuration
+gcp:
+  bucketName: "podledger"
+  region: "us-central1"
+
+# Service Account Configuration
+# Since we are using a Key File, we don't need Workload Identity annotations.
+# Ensure you create the secret first:
+# kubectl create secret generic podledger-gcp-key --from-file=key.json=PATH_TO_YOUR_KEY.json
+serviceAccount:
+  create: true
+  annotations:
+    iam.gke.io/gcp-service-account: "podledger-sa@project-8a5613b0-8d7d-49c6-a0e.iam.gserviceaccount.com"

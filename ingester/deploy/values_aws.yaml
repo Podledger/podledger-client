@@ -1,0 +1,45 @@
+service:
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-scheme: "internal"
+
+config:
+  cloudProvider: "aws"
+  aws:
+    region: "us-east-1"
+    bucketName: "podledgn"
+  clusterName: "aws-test-pl"
+  tenantId: "test-tenant"
+  bootstrapDefaultTenant: true
+
+serviceAccount:
+  create: false
+  name: podledger-ingester-sa
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::296588423356:role/eksctl-aws-test-pl-addon-iamserviceaccount-po-Role1-HNfMNjzUp8qE"
+
+postgresql:
+  enabled: true
+  auth:
+    username: postgres
+    password: password
+    database: postgres
+  primary:
+    service:
+      enabled: true
+      type: LoadBalancer
+      annotations:
+        service.beta.kubernetes.io/aws-load-balancer-scheme: "internal"
+
+nodeSelector:
+  karpenter.sh/capacity-type: spot
+  kubernetes.azure.com/scalesetpriority: null
+
+tolerations: null
+
+resources: 
+  limits:
+    cpu: 500m
+    memory: 2Gi
+  requests:
+    cpu: 100m
+    memory: 1Gi

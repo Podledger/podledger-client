@@ -1,0 +1,13 @@
+cloudProvider: "aws"
+aws:
+  bucketName: "podledgn"
+  region: "us-east-1"
+clusterName: "aws-test-pl"
+
+serviceAccount:
+  create: false
+  name: podledger-datauploader-sa
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::296588423356:role/eksctl-aws-test-pl-addon-iamserviceaccount-po-Role1-qXkmmqtQ8KBy"
+
+metricsProvider: "k8s"

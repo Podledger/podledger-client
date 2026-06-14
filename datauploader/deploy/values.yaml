@@ -1,0 +1,106 @@
+# Default values for podledger
+replicaCount: 1
+
+image:
+  repository: patidar93/podledger-client
+  pullPolicy: Always
+  tag: "v29"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Cluster configuration
+clusterName: "default-cluster"
+
+# SaaS Configuration
+tenantId: "default-tenant"
+
+# Cloud provider configuration (azure, gcp, aws, or local)
+cloudProvider: "azure"
+
+# Snapshot interval (e.g., "5m", "10m")
+snapshotInterval: "5m"
+
+# Metrics configuration
+metrics:
+  enabled: true
+  provider: "metrics-server" # Options: "metrics-server", "prometheus"
+  sampleInterval: "1m"       # Sampling frequency for metrics-server mode
+  prometheus:
+    url: "http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090" # Default in-cluster Prometheus URL
+
+# Azure configuration (only used if cloudProvider is "azure")
+azure:
+  # Provide EITHER connectionString OR storageAccountName (if using Workload Identity)
+  storageAccountName: "podledn"
+  containerName: "podl"
+
+# GCP configuration (only used if cloudProvider is "gcp")
+gcp:
+  bucketName: ""
+  # If using a Service Account Key (JSON), provide the name of the Secret containing the key.
+  # The Secret must contain a key named 'key.json'.
+  # Leave empty to use Workload Identity (recommended).
+  serviceAccountKeyFromSecret: ""
+
+# AWS configuration (only used if cloudProvider is "aws")
+aws:
+  bucketName: ""
+  region: "us-east-1"
+
+# Persistent Volume Claim for local data storage
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 10Gi
+  mountPath: /data
+
+serviceAccount:
+  create: true
+  # Annotations for Workload Identity / IRSA
+  # Azure: azure.workload.identity/client-id: "..."
+  # AWS: eks.amazonaws.com/role-arn: "..."
+  # GCP: iam.gke.io/gcp-service-account: "..."
+  annotations:
+    azure.workload.identity/client-id: "310435d7-4167-4923-b9a6-9015afaa6266"
+  name: "podledger-sa"
+
+# Extra environment variables to inject into the pod
+# Example:
+# extraEnv:
+#   - name: AWS_ACCESS_KEY_ID
+#     value: "AKIA..."
+extraEnv: []
+
+podAnnotations: {}
+
+podLabels:
+  azure.workload.identity/use: "true"
+
+podSecurityContext:
+  fsGroup: 1000
+  runAsNonRoot: true
+  runAsUser: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: false
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

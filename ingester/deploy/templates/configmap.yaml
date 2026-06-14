@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "podledger-ingester.fullname" . }}
+  labels:
+    {{- include "podledger-ingester.labels" . | nindent 4 }}
+data:
+  # General
+  CLEANUP_RETENTION_DAYS: {{ .Values.config.retentionDays | quote }}
+  COST_SNAPSHOT_INTERVAL: {{ .Values.config.costSnapshotInterval | quote }}
+
+  # Indexed Labels for Cost Attribution (comma-separated)
+  INDEXED_LABELS: {{ .Values.config.indexedLabels | join "," | quote }}
+
+  # Database Configuration
+  DB_HOST: "ingester-postgresql"
+  DB_PORT: "5432"
+  DB_NAME: "postgres"
+  DB_USER: "postgres"
+  
+  # Bootstrap Configuration
+  BOOTSTRAP_ENABLED: {{ .Values.config.bootstrap.enabled | quote }}
+  BOOTSTRAP_DEFAULT_TENANT: {{ .Values.config.bootstrap.defaultTenant | quote }}
+  BOOTSTRAP_DEFAULT_CLUSTER: {{ .Values.config.bootstrap.defaultCluster | quote }}
+  BOOTSTRAP_DEFAULT_PROVIDER: {{ .Values.config.bootstrap.defaultProvider | quote }}
+  BOOTSTRAP_DEFAULT_REGION: {{ .Values.config.bootstrap.defaultRegion | quote }}
+  
+  # Cloud Config
+  {{- if eq .Values.config.cloudProvider "azure" }}
+  AZURE_CONTAINER_NAME: {{ .Values.config.azure.containerName | quote }}
+  AZURE_STORAGE_ACCOUNT_NAME: {{ .Values.config.azure.storageAccountName | quote }}
+  {{- end }}
+
+  {{- if eq .Values.config.cloudProvider "aws" }}
+  AWS_REGION: {{ .Values.config.aws.region | quote }}
+  AWS_BUCKET_NAME: {{ .Values.config.aws.bucketName | quote }}
+  {{- end }}
+
+  {{- if eq .Values.config.cloudProvider "gcp" }}
+  GCP_BUCKET_NAME: {{ .Values.config.gcp.bucketName | quote }}
+  {{- end }}

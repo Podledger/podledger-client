@@ -1,0 +1,157 @@
+# Default values for podledger-ingester.
+
+image:
+  repository: patidar93/podledger-ingester
+  pullPolicy: Always
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: "v54"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+  # Annotations to add to the service account
+  annotations:
+    azure.workload.identity/client-id: "310435d7-4167-4923-b9a6-9015afaa6266"
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: ""
+
+service:
+  type: LoadBalancer
+  port: 8080
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+
+podAnnotations: {}
+
+podLabels:
+  azure.workload.identity/use: "true"
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+resources: 
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+nodeSelector:
+  kubernetes.azure.com/scalesetpriority: "spot"
+
+tolerations:
+  - key: "kubernetes.azure.com/scalesetpriority"
+    operator: "Equal"
+    value: "spot"
+    effect: "NoSchedule"
+
+affinity: {}
+
+# Application Configuration
+config:
+  # General
+  logLevel: "info"
+  # Clean up deleted metadata older than N days
+  retentionDays: 30
+  # Frequency for generating cost snapshots
+  costSnapshotInterval: "15m"
+
+  # Default indexed labels for cost attribution (GIN indexed for fast queries)
+  # These labels will be extracted from full labels and stored in indexed_labels column
+  indexedLabels:
+    - "app"
+    - "team"
+    - "project"
+    - "owner"
+    - "environment"
+    - "app.kubernetes.io/name"
+    - "app.kubernetes.io/component"
+    - "app.kubernetes.io/instance"
+
+  # Bootstrap Configuration (for testing/single-tenant setups)
+  # Creates default tenant and cluster on startup if they don't exist
+  bootstrap:
+    enabled: true
+    defaultTenant: "default-tenant"
+    defaultCluster: "default-cluster"
+    defaultProvider: "azure"
+    defaultRegion: "southeastasia"
+
+  # Cloud Provider Configuration
+  cloudProvider: "azure" # Options: aws, azure, gcp, local
+
+  # Azure Specific Config
+  azure:
+    containerName: "podl"
+    storageAccountName: "podledn"
+    # Connection String is sensitive, set in 'secrets' section or existing secret
+
+  # AWS Specific Config
+  aws:
+    region: "us-east-1"
+    bucketName: ""
+    # Use IRSA (ServiceAccount annotations) for credentials usually
+
+  # GCP Specific Config
+  gcp:
+    bucketName: ""
+    # If using Service Account Key, provide Secret Name. If empty, uses Workload Identity.
+    serviceAccountKeyFromSecret: ""
+    # Use Workload Identity
+
+# Secrets Management
+secrets:
+  # If you have an existing secret, verify keys match env vars expected by app
+  existingSecretName: ""
+  
+  # Or provide values here to Create a new Secret
+  values:
+    # External DB URL (if postgresql.enabled = false)
+    # databaseUrl: "postgres://user:pass@host:5432/db"
+
+# Database Configuration
+# We use bitnami/postgresql dependency
+postgresql:
+  enabled: true
+  auth:
+    username: postgres
+    password: password
+    database: postgres
+  image:
+    tag: latest
+  primary:
+    service:
+      enabled: true
+      type: LoadBalancer
+      annotations:
+        service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+    initdb:
+      # We rely on the app to run InitSchema, or we can mount scripts here.
+      # The app runs InitSchema() on startup, so standard Postgres is fine.
+      # Note: For real TimescaleDB features, you need a TimescaleDB image.
+      # Bitnami Postgres doesn't include Timescale extension by default.
+      # User might need to change image.registry/repository to timescale/timescaledb-ha
+      # But for this chart, we'll keep standard postgres logic.
+      scripts: {}
+
+# If postgresql.enabled is false, provide connection details in secrets.values.databaseUrl
+externalDatabase:
+  host: ""
+  port: 5432
+  user: ""
+  password: ""
+  database: "postgres"

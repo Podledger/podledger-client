@@ -1,0 +1,33 @@
+# GCP Configuration for Podledger Ingester
+# Use this with: helm upgrade --install ingester ./podledger-ingester -f values_gcp.yaml
+
+# Configuration
+config:
+  cloudProvider: "gcp"
+  
+  # Bootstrap default tenant/cluster for initial testing
+  bootstrap:
+    enabled: true
+    defaultTenant: "default-tenant-gcp"
+    defaultCluster: "default-cluster"
+    defaultProvider: "gcp"
+    defaultRegion: "us-central1"
+
+  # GCP Specific Config
+  gcp:
+    bucketName: "podledger" # Replace with your actual bucket name
+    # If using Service Account Key (JSON), provide the name of the Secret containing the key.
+    # The Secret must contain a key named 'key.json'.
+    # Leave empty to use Workload Identity (recommended).
+    #serviceAccountKeyFromSecret: "podledger-gcp-key" 
+
+# Service Account Configuration
+serviceAccount:
+  create: true
+  annotations:
+    iam.gke.io/gcp-service-account: "podledger-sa@project-8a5613b0-8d7d-49c6-a0e.iam.gserviceaccount.com"
+
+
+nodeSelector: null
+
+tolerations: null
