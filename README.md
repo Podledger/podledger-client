@@ -217,4 +217,4 @@ If running ingester locally, set `DATABASE_URL` to a reachable PostgreSQL instan
 
 ## License
 
-Apache-2.0.
+MIT
